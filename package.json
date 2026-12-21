@@ -1,0 +1,15 @@
+{
+  "name": "gista-rk2",
+  "version": "1.0.0",
+  "description": "Тест-тренажёр и симулятор РК 2 по гистологии (139 вопросов, 5 тем, пробный РК, флешкарты и банк ошибок)",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "npx wrangler dev",
+    "deploy": "npx wrangler deploy",
+    "local": "node scripts/local-server.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}

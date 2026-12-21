@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Гистология РК 2 — Тест-тренажёр (139 вопросов · 5 тем)</title>
+  <meta name="description" content="Интерактивный тест-тренажёр для подготовки к РК 2 по гистологии: 139 вопросов по 5 темам с 5 вариантами ответа, пробный РК с таймером, флешкарты, банк ошибок и ИИ-объяснения." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand" id="brand-home" role="button" tabindex="0">
+        <div class="brand-mark" aria-hidden="true">РК2</div>
+        <div>
+          <div class="brand-title">Гистология РК 2</div>
+          <div class="brand-sub">139 сұрақ · 5 тақырып · Тест</div>
+        </div>
+      </div>
+
+      <nav class="main-nav" aria-label="Разделы">
+        <button class="nav-btn active" data-tab="overview">Обзор</button>
+        <button class="nav-btn" data-tab="quiz">Тест</button>
+        <button class="nav-btn" data-tab="exam">Пробный РК</button>
+        <button class="nav-btn" data-tab="cards">Карточки и база</button>
+        <button class="nav-btn" data-tab="mistakes">Ошибки <span class="badge-count hidden" id="nav-mistakes-badge">0</span></button>
+      </nav>
+
+      <div class="header-actions">
+        <div class="lang-switch" role="group" aria-label="Язык объяснений">
+          <button type="button" class="lang-btn active" data-lang="ru">RU</button>
+          <button type="button" class="lang-btn" data-lang="kz">KZ</button>
+        </div>
+        <button class="theme-btn" id="theme-toggle" type="button" title="Светлая / тёмная тема" aria-label="Переключить тему">🌙</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <!-- TAB 1: OVERVIEW -->
+    <section class="tab-panel active" id="panel-overview">
+      <div class="hero-banner">
+        <div class="hero-copy">
+          <div class="hero-tag">🔬 Подготовка к РК 2 по гистологии</div>
+          <h1>Все 139 вопросов РК 2 в одном месте</h1>
+          <p>
+            5 тем гистологии (кровь, хрящ, кость, мышцы, нервная ткань) в формате теста на <strong>5 вариантов</strong>,
+            пробный РК с таймером, флешкарты, банк ошибок и ИИ-объяснение любого вопроса.
+          </p>
+        </div>
+        <div class="hero-buttons">
+          <button class="btn btn-white" id="hero-start-quiz">⚡ Тренировать тест</button>
+          <button class="btn btn-glass" id="hero-start-exam">⏱️ Пробный РК</button>
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-label">Вопросов пройдено</div>
+          <div class="stat-value"><span id="stat-mastered">0</span><span class="stat-total">/139</span></div>
+          <div class="stat-bar"><div class="stat-bar-fill" id="bar-mastered" style="width:0%"></div></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Общая точность</div>
+          <div class="stat-value" id="stat-accuracy">—</div>
+          <div class="stat-sub" id="stat-answers">0 ответов</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Банк ошибок</div>
+          <div class="stat-value" id="stat-mistakes">0</div>
+          <button class="link-btn" id="btn-open-mistakes">Открыть разбор →</button>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Лучший пробный РК</div>
+          <div class="stat-value" id="stat-best-exam">—</div>
+          <div class="stat-sub" id="stat-exam-count">0 попыток</div>
+        </div>
+      </div>
+
+      <div class="overview-grid">
+        <div class="card">
+          <div class="card-head-row">
+            <h2>5 тем гистологии РК 2</h2>
+            <button class="link-btn" id="btn-all-139">Все 139 →</button>
+          </div>
+          <div class="topic-list" id="overview-topics"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head-row">
+            <h2>Быстрый старт</h2>
+          </div>
+          <div class="quick-grid">
+            <button class="quick-tile" id="quick-quiz">
+              <div class="quick-icon">✅</div>
+              <div class="quick-title">Тест (5 вариантов)</div>
+              <div class="quick-sub">Умные дистракторы по теме</div>
+            </button>
+            <button class="quick-tile" id="quick-exam">
+              <div class="quick-icon">⏱️</div>
+              <div class="quick-title">Пробный РК</div>
+              <div class="quick-sub">30 вопросов · 30 минут · 100 б.</div>
+            </button>
+            <button class="quick-tile" id="quick-cards">
+              <div class="quick-icon">🗂️</div>
+              <div class="quick-title">Флешкарты</div>
+              <div class="quick-sub">Быстрое запоминание 139 шт.</div>
+            </button>
+            <button class="quick-tile" id="quick-base">
+              <div class="quick-icon">🔍</div>
+              <div class="quick-title">База и поиск</div>
+              <div class="quick-sub">Все 139 вопросов с ответами</div>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: PRACTICE QUIZ (5 OPTIONS) -->
+    <section class="tab-panel" id="panel-quiz">
+      <div class="section-header">
+        <div>
+          <h2>Тест по темам (5 вариантов ответа)</h2>
+          <p>Выбери тему и отвечай — можно кликать мышкой или нажимать клавиши <strong>1–5</strong> и <strong>Enter</strong>.</p>
+        </div>
+        <div class="quiz-controls-top">
+          <span class="streak-pill" id="quiz-streak">🔥 Серия: 0</span>
+          <button class="btn btn-secondary btn-sm" id="btn-quiz-restart">🔀 Перемешать</button>
+        </div>
+      </div>
+
+      <div class="filter-bar" id="quiz-topic-filters"></div>
+      <div id="quiz-stage"></div>
+    </section>
+
+    <!-- TAB 3: TIMED MOCK EXAM (30 QUESTIONS) -->
+    <section class="tab-panel" id="panel-exam">
+      <div id="exam-container"></div>
+    </section>
+
+    <!-- TAB 4: FLASHCARDS & SEARCHABLE BASE -->
+    <section class="tab-panel" id="panel-cards">
+      <div class="section-header">
+        <div>
+          <h2>Флешкарты и полная база (139 вопросов)</h2>
+          <p>Переключайся между режимом карточек для заучивания и быстрым поиском по всем вопросам РК 2.</p>
+        </div>
+        <div class="sub-switch">
+          <button class="sub-btn active" id="mode-flashcards">🗂️ Карточки</button>
+          <button class="sub-btn" id="mode-base">📋 База 139</button>
+        </div>
+      </div>
+
+      <div class="filter-bar" id="cards-topic-filters"></div>
+
+      <div id="flashcards-view"></div>
+
+      <div id="base-view" class="hidden">
+        <div class="search-bar-wrap">
+          <input type="search" id="base-search" class="input-field" placeholder="Поиск по вопросу или ответу (например: остеокласт, саркомер, микроглия)..." />
+        </div>
+        <div class="base-list" id="base-list"></div>
+      </div>
+    </section>
+
+    <!-- TAB 5: MISTAKES BANK -->
+    <section class="tab-panel" id="panel-mistakes">
+      <div class="section-header">
+        <div>
+          <h2>Банк ошибок</h2>
+          <p>Сюда автоматически попадают вопросы, в которых ты ошибся. Правильный ответ в тренировке убирает вопрос из списка.</p>
+        </div>
+        <div class="quiz-controls-top">
+          <button class="btn btn-primary btn-sm" id="btn-drill-mistakes">🔥 Отработать ошибки (тест)</button>
+          <button class="btn btn-ghost btn-sm" id="btn-clear-mistakes">Очистить</button>
+        </div>
+      </div>
+      <div id="mistakes-stage"></div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>Гистология РК 2 · 139 вопросов по 5 темам</span>
+      <span>Работает мгновенно · ИИ-объяснения на Cloudflare Workers AI</span>
+    </div>
+  </footer>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>
