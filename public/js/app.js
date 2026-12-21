@@ -84,37 +84,33 @@ function topicTitle(topicId) {
 }
 
 /**
- * Generates 5 realistic options (1 correct + 4 plausible distinct distractors)
- * in the active language (RU or KZ), preferring same-topic answers of comparable length.
+ * Builds 5 exam-grade options (1 correct + 4 bespoke tricky distractors)
+ * in the active language (RU or KZ), shuffled cleanly.
  */
 function buildOptions(question) {
   const correctText = getA(question);
+  const customDistractors = uiLang === 'kz' ? question.d_kz : question.d_ru;
+
+  if (Array.isArray(customDistractors) && customDistractors.length === 4) {
+    return shuffle([
+      { text: correctText, isCorrect: true },
+      ...customDistractors.map(t => ({ text: t, isCorrect: false }))
+    ]);
+  }
+
+  // Fallback if custom distractors are absent
   const correctNorm = normAnswer(correctText);
   const used = new Set([correctNorm]);
   const distractors = [];
-
   const sameTopic = QUESTIONS.filter(q => q.topicId === question.topicId && q.id !== question.id);
-  const otherTopics = QUESTIONS.filter(q => q.topicId !== question.topicId);
-
-  const pickFrom = pool => {
-    const scored = shuffle(pool).sort(
-      (x, y) => Math.abs(getA(x).length - correctText.length) - Math.abs(getA(y).length - correctText.length)
-    );
-    const candidates = shuffle(scored.slice(0, 14)).concat(scored.slice(14));
-    for (const item of candidates) {
-      if (distractors.length >= 4) break;
-      const candText = getA(item);
-      const n = normAnswer(candText);
-      if (!n || used.has(n)) continue;
-      if (n.length > 5 && (correctNorm.includes(n) || n.includes(correctNorm))) continue;
-      used.add(n);
-      distractors.push(candText);
-    }
-  };
-
-  pickFrom(sameTopic);
-  if (distractors.length < 4) pickFrom(otherTopics);
-
+  for (const item of shuffle(sameTopic)) {
+    if (distractors.length >= 4) break;
+    const candText = getA(item);
+    const n = normAnswer(candText);
+    if (!n || used.has(n)) continue;
+    used.add(n);
+    distractors.push(candText);
+  }
   return shuffle([
     { text: correctText, isCorrect: true },
     ...distractors.map(t => ({ text: t, isCorrect: false }))
