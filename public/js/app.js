@@ -1,8 +1,7 @@
 import { TOPICS, QUESTIONS } from './questions-data.js';
 
-const STORAGE_KEY = 'gista_rk2_state_v1';
+const STORAGE_KEY = 'gista_rk2_state_v2_214';
 const THEME_KEY = 'gista_rk2_theme_v1';
-const LANG_KEY = 'gista_rk2_lang_v1';
 
 // === Persistent State ===
 function loadState() {
@@ -24,7 +23,6 @@ function loadState() {
 }
 
 let state = loadState();
-let uiLang = localStorage.getItem(LANG_KEY) === 'kz' ? 'kz' : 'ru';
 let activeTab = 'overview';
 
 function saveState() {
@@ -65,54 +63,15 @@ function shuffle(arr) {
   return a;
 }
 
-function normAnswer(a = '') {
-  return a.toLowerCase().replace(/[^a-zа-яёәіңғүұқөһ0-9]+/gi, '').trim();
-}
-
-function getQ(item) {
-  return uiLang === 'kz' ? item.q : (item.q_ru || item.q);
-}
-
-function getA(item) {
-  return uiLang === 'kz' ? item.a : (item.a_ru || item.a);
-}
-
 function topicTitle(topicId) {
   const t = TOPICS.find(x => x.id === topicId);
-  if (!t) return '';
-  return uiLang === 'kz' ? t.kz : t.ru;
+  return t ? t.ru : '';
 }
 
-/**
- * Builds 5 exam-grade options (1 correct + 4 bespoke tricky distractors)
- * in the active language (RU or KZ), shuffled cleanly.
- */
 function buildOptions(question) {
-  const correctText = getA(question);
-  const customDistractors = uiLang === 'kz' ? question.d_kz : question.d_ru;
-
-  if (Array.isArray(customDistractors) && customDistractors.length === 4) {
-    return shuffle([
-      { text: correctText, isCorrect: true },
-      ...customDistractors.map(t => ({ text: t, isCorrect: false }))
-    ]);
-  }
-
-  // Fallback if custom distractors are absent
-  const correctNorm = normAnswer(correctText);
-  const used = new Set([correctNorm]);
-  const distractors = [];
-  const sameTopic = QUESTIONS.filter(q => q.topicId === question.topicId && q.id !== question.id);
-  for (const item of shuffle(sameTopic)) {
-    if (distractors.length >= 4) break;
-    const candText = getA(item);
-    const n = normAnswer(candText);
-    if (!n || used.has(n)) continue;
-    used.add(n);
-    distractors.push(candText);
-  }
+  const distractors = Array.isArray(question.d) ? question.d.slice(0, 4) : [];
   return shuffle([
-    { text: correctText, isCorrect: true },
+    { text: question.a, isCorrect: true },
     ...distractors.map(t => ({ text: t, isCorrect: false }))
   ]);
 }
@@ -141,10 +100,10 @@ async function fetchExplanation(q, chosenText, targetEl, btn) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        question: getQ(q),
-        correctAnswer: getA(q),
+        question: q.q,
+        correctAnswer: q.a,
         chosenAnswer: chosenText || '',
-        lang: uiLang
+        lang: 'ru'
       })
     });
     const data = await res.json();
@@ -158,7 +117,7 @@ async function fetchExplanation(q, chosenText, targetEl, btn) {
   }
 }
 
-// === Navigation & Header Controls ===
+// === Navigation & Header ===
 function updateMistakeBadge() {
   const badge = document.getElementById('nav-mistakes-badge');
   if (!badge) return;
@@ -180,7 +139,6 @@ function switchTab(tab) {
 }
 
 function initHeader() {
-  // Theme
   const savedTheme = localStorage.getItem(THEME_KEY) || 'light';
   document.documentElement.dataset.theme = savedTheme;
   const tBtn = document.getElementById('theme-toggle');
@@ -192,30 +150,12 @@ function initHeader() {
     tBtn.textContent = next === 'dark' ? '☀️' : '🌙';
   });
 
-  // Lang (RU / KZ) — re-renders current view cleanly in selected language
-  const syncLang = () => {
-    document.querySelectorAll('.lang-btn').forEach(b => b.classList.toggle('active', b.dataset.lang === uiLang));
-  };
-  syncLang();
-  document.querySelectorAll('.lang-btn').forEach(b => {
-    b.addEventListener('click', () => {
-      if (uiLang === b.dataset.lang) return;
-      uiLang = b.dataset.lang;
-      localStorage.setItem(LANG_KEY, uiLang);
-      syncLang();
-      if (quizQueue.length && !quizAnswered) quizOptions = buildOptions(quizQueue[quizIdx]);
-      if (mistakeDrillActive && mistakeQueue.length && !mistakeAnswered) mistakeOptions = buildOptions(mistakeQueue[mistakeIdx]);
-      switchTab(activeTab);
-    });
-  });
-
-  // Nav
   document.querySelectorAll('.nav-btn').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
   document.getElementById('brand-home').addEventListener('click', () => switchTab('overview'));
   document.getElementById('hero-start-quiz').addEventListener('click', () => { startQuiz('all'); switchTab('quiz'); });
   document.getElementById('hero-start-exam').addEventListener('click', () => { startNewExam(); switchTab('exam'); });
   document.getElementById('btn-open-mistakes').addEventListener('click', () => switchTab('mistakes'));
-  document.getElementById('btn-all-139').addEventListener('click', () => { startQuiz('all'); switchTab('quiz'); });
+  document.getElementById('btn-all-questions').addEventListener('click', () => { startQuiz('all'); switchTab('quiz'); });
   document.getElementById('quick-quiz').addEventListener('click', () => { startQuiz('all'); switchTab('quiz'); });
   document.getElementById('quick-exam').addEventListener('click', () => { startNewExam(); switchTab('exam'); });
   document.getElementById('quick-cards').addEventListener('click', () => { cardsMode = 'flashcards'; switchTab('cards'); });
@@ -247,14 +187,12 @@ function renderOverview() {
     const qs = QUESTIONS.filter(q => q.topicId === t.id);
     const done = qs.filter(q => state.masteredIds.includes(q.id)).length;
     const pct = Math.round((done / qs.length) * 100);
-    const mainName = uiLang === 'kz' ? t.kz : t.ru;
-    const subName = uiLang === 'kz' ? t.ru.replace(/^\d+\.\s*/, '') : t.kz.replace(/^\d+\.\s*/, '');
     return `
       <button class="topic-row" data-start-topic="${t.id}">
         <div class="topic-row-top">
           <div>
-            <div class="topic-name">${escapeHtml(mainName)}</div>
-            <div class="topic-sub">${escapeHtml(subName)}</div>
+            <div class="topic-name">${escapeHtml(t.ru)}</div>
+            <div class="topic-sub">${escapeHtml(t.group)}</div>
           </div>
           <div class="topic-count">${done}/${qs.length}</div>
         </div>
@@ -294,7 +232,7 @@ function renderQuizTab() {
   const filtersEl = document.getElementById('quiz-topic-filters');
   const filterItems = [{ id: 'all', label: `Все (${QUESTIONS.length})` }, ...TOPICS.map(t => ({
     id: t.id,
-    label: `${(uiLang === 'kz' ? t.kz : t.ru).replace(/^\d+\.\s*/, '')} (${QUESTIONS.filter(q => q.topicId === t.id).length})`
+    label: `${t.ru.replace(/^\d+\.\s*/, '')} (${QUESTIONS.filter(q => q.topicId === t.id).length})`
   }))];
   filtersEl.innerHTML = filterItems
     .map(f => `<button class="filter-pill ${f.id === quizTopic ? 'active' : ''}" data-qtopic="${f.id}">${escapeHtml(f.label)}</button>`)
@@ -312,7 +250,6 @@ function renderQuizTab() {
     idx: quizIdx,
     options: quizOptions,
     answered: quizAnswered,
-    isMistakeDrill: false,
     onSelect: (opt, btnList) => {
       if (quizAnswered) return;
       quizAnswered = true;
@@ -320,6 +257,8 @@ function renderQuizTab() {
       document.getElementById('quiz-streak').textContent = `🔥 Серия: ${quizStreak}`;
       recordResult(quizQueue[quizIdx].id, opt.isCorrect);
       revealOptions(btnList, quizOptions, opt);
+      const noteEl = document.querySelector('#quiz-stage #q-note-box');
+      if (noteEl) noteEl.classList.remove('hidden');
     },
     onNext: () => {
       quizIdx += 1;
@@ -347,7 +286,7 @@ function revealOptions(btnList, options, chosenOpt) {
   });
 }
 
-function renderQuizQuestion(container, { queue, idx, options, answered, isMistakeDrill, onSelect, onNext }) {
+function renderQuizQuestion(container, { queue, idx, options, onSelect, onNext }) {
   if (!queue.length) {
     container.innerHTML = `<div class="card quiz-card"><p>Список вопросов пуст.</p></div>`;
     return;
@@ -360,7 +299,7 @@ function renderQuizQuestion(container, { queue, idx, options, answered, isMistak
         <span class="quiz-tag">${escapeHtml(topicTitle(q.topicId))} · №${q.origNum}</span>
         <span class="quiz-counter">Вопрос ${idx + 1} / ${queue.length}</span>
       </div>
-      <h3 class="quiz-question">${escapeHtml(getQ(q))}</h3>
+      <h3 class="quiz-question">${escapeHtml(q.q)}</h3>
       <div class="options-list">
         ${options.map((o, i) => `
           <button type="button" class="option-btn" data-opt-idx="${i}">
@@ -369,8 +308,9 @@ function renderQuizQuestion(container, { queue, idx, options, answered, isMistak
           </button>
         `).join('')}
       </div>
+      ${q.note ? `<div class="ai-explain-box hidden" id="q-note-box" style="border-left-color:var(--amber);"><strong>Примечание по ключу:</strong> ${escapeHtml(q.note)}</div>` : ''}
       <div class="quiz-footer">
-        <button type="button" class="btn btn-ghost btn-sm" id="btn-ai-explain">🤖 Объяснить с ИИ (${uiLang.toUpperCase()})</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-ai-explain">🤖 Объяснить с ИИ</button>
         <button type="button" class="btn btn-primary" id="btn-quiz-next">${idx + 1 < queue.length ? 'Следующий вопрос →' : 'Начать заново ↻'}</button>
       </div>
       <div class="ai-explain-box hidden" id="ai-explain-box"></div>
@@ -392,7 +332,6 @@ function renderQuizQuestion(container, { queue, idx, options, answered, isMistak
   expBtn.addEventListener('click', () => fetchExplanation(q, chosenText, expBox, expBtn));
 }
 
-// Keyboard shortcuts 1-5 and Enter in Quiz tab
 document.addEventListener('keydown', e => {
   if (activeTab !== 'quiz') return;
   if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
@@ -411,23 +350,24 @@ let examTimerHandle = null;
 
 function startNewExam() {
   clearInterval(examTimerHandle);
+  // Balanced 30 questions across all 11 sections (at least 2 from each section + random fill to 30)
   const chosen = [];
+  const chosenIds = new Set();
   for (const t of TOPICS) {
-    const tqs = shuffle(QUESTIONS.filter(q => q.topicId === t.id)).slice(0, 6);
-    chosen.push(...tqs);
+    const tqs = shuffle(QUESTIONS.filter(q => q.topicId === t.id)).slice(0, 2);
+    for (const q of tqs) {
+      chosen.push(q);
+      chosenIds.add(q.id);
+    }
   }
-  const items = shuffle(chosen).map(q => ({
+  const rest = shuffle(QUESTIONS.filter(q => !chosenIds.has(q.id))).slice(0, 30 - chosen.length);
+  const items = shuffle([...chosen, ...rest]).map(q => ({
     q,
     options: buildOptions(q),
     selectedIdx: null
   }));
 
-  examState = {
-    items,
-    idx: 0,
-    finished: false,
-    secondsLeft: 30 * 60
-  };
+  examState = { items, idx: 0, finished: false, secondsLeft: 30 * 60 };
 
   examTimerHandle = setInterval(() => {
     if (!examState || examState.finished) {
@@ -436,10 +376,8 @@ function startNewExam() {
     }
     examState.secondsLeft -= 1;
     const tEl = document.getElementById('exam-timer');
-    if (tEl) tEl.textContent = formatTimer(examState.secondsLeft);
-    if (examState.secondsLeft <= 0) {
-      finishExam();
-    }
+    if (tEl) tEl.textContent = `⏱️ ${formatTimer(examState.secondsLeft)}`;
+    if (examState.secondsLeft <= 0) finishExam();
   }, 1000);
 }
 
@@ -475,7 +413,7 @@ function renderExamTab() {
       <div class="card quiz-card" style="text-align:center; padding:38px 24px;">
         <h2>Пробный РК 2 по гистологии</h2>
         <p style="color:var(--muted); max-width:520px; margin:10px auto 22px;">
-          30 случайных вопросов (по 6 из каждой из 5 тем), 5 вариантов ответа и таймер на 30 минут.
+          30 случайных вопросов из всех 11 разделов сборника, 5 вариантов ответа и таймер на 30 минут.
           Все ошибки автоматически сохранятся в «Банк ошибок».
         </p>
         <button class="btn btn-primary" id="btn-launch-exam">⏱️ Начать пробный РК</button>
@@ -511,11 +449,12 @@ function renderExamTab() {
           : `<div class="base-list">
               ${wrongItems.map(it => `
                 <div class="base-item">
-                  <div class="base-q">${escapeHtml(getQ(it.q))}</div>
+                  <div class="base-q">${escapeHtml(it.q.q)}</div>
                   <div style="font-size:13.5px; color:var(--crimson); margin-bottom:4px;">
                     Твой ответ: ${it.selectedIdx !== null ? escapeHtml(it.options[it.selectedIdx].text) : 'Нет ответа'}
                   </div>
-                  <div class="base-a">Правильно: ${escapeHtml(getA(it.q))}</div>
+                  <div class="base-a">Правильно: ${escapeHtml(it.q.a)}</div>
+                  ${it.q.note ? `<div style="font-size:12.5px; color:var(--muted); margin-top:4px;">Примечание: ${escapeHtml(it.q.note)}</div>` : ''}
                 </div>
               `).join('')}
             </div>`
@@ -551,7 +490,7 @@ function renderExamTab() {
         <span class="quiz-tag">${escapeHtml(topicTitle(item.q.topicId))}</span>
         <span class="quiz-counter">Вопрос ${examState.idx + 1} / ${examState.items.length}</span>
       </div>
-      <h3 class="quiz-question">${escapeHtml(getQ(item.q))}</h3>
+      <h3 class="quiz-question">${escapeHtml(item.q.q)}</h3>
       <div class="options-list">
         ${item.options.map((o, i) => `
           <button type="button" class="option-btn ${item.selectedIdx === i ? 'selected' : ''}" data-eopt="${i}">
@@ -601,7 +540,7 @@ function renderCardsTab() {
   const filtersEl = document.getElementById('cards-topic-filters');
   const filterItems = [{ id: 'all', label: `Все (${QUESTIONS.length})` }, ...TOPICS.map(t => ({
     id: t.id,
-    label: (uiLang === 'kz' ? t.kz : t.ru).replace(/^\d+\.\s*/, '')
+    label: t.ru.replace(/^\d+\.\s*/, '')
   }))];
   filtersEl.innerHTML = filterItems
     .map(f => `<button class="filter-pill ${f.id === cardsTopic ? 'active' : ''}" data-ctopic="${f.id}">${escapeHtml(f.label)}</button>`)
@@ -628,8 +567,8 @@ function renderCardsTab() {
           <span class="quiz-counter">Карточка ${cardIdx + 1} / ${pool.length}</span>
         </div>
         <div class="flashcard" id="flashcard-box">
-          <div class="flashcard-side">${cardFlipped ? (uiLang === 'kz' ? 'Дұрыс жауап' : 'Правильный ответ') : (uiLang === 'kz' ? 'Сұрақ' : 'Вопрос')}</div>
-          <div class="${cardFlipped ? 'flashcard-answer' : 'flashcard-text'}">${escapeHtml(cardFlipped ? getA(q) : getQ(q))}</div>
+          <div class="flashcard-side">${cardFlipped ? 'Правильный ответ' : 'Вопрос'}</div>
+          <div class="${cardFlipped ? 'flashcard-answer' : 'flashcard-text'}">${escapeHtml(cardFlipped ? q.a : q.q)}</div>
           <div class="flashcard-hint">Нажми на карточку, чтобы перевернуть</div>
         </div>
         <div class="flashcard-actions">
@@ -652,18 +591,14 @@ function renderCardsTab() {
 function renderBaseList(pool) {
   const qLower = baseSearch.toLowerCase();
   const filtered = qLower
-    ? pool.filter(x =>
-        getQ(x).toLowerCase().includes(qLower) ||
-        getA(x).toLowerCase().includes(qLower) ||
-        x.q.toLowerCase().includes(qLower) ||
-        x.a.toLowerCase().includes(qLower)
-      )
+    ? pool.filter(x => x.q.toLowerCase().includes(qLower) || x.a.toLowerCase().includes(qLower))
     : pool;
   const listEl = document.getElementById('base-list');
   listEl.innerHTML = filtered.map(x => `
     <div class="base-item">
-      <div class="base-q">${x.origNum}. ${escapeHtml(getQ(x))}</div>
-      <div class="base-a">✓ ${escapeHtml(getA(x))}</div>
+      <div class="base-q">${x.origNum}. ${escapeHtml(x.q)}</div>
+      <div class="base-a">✓ ${escapeHtml(x.a)}</div>
+      ${x.note ? `<div style="font-size:12.5px; color:var(--muted); margin-top:4px;">Примечание: ${escapeHtml(x.note)}</div>` : ''}
     </div>
   `).join('') || `<div class="card"><p>Ничего не найдено по запросу «${escapeHtml(baseSearch)}».</p></div>`;
 }
@@ -709,8 +644,6 @@ function renderMistakesTab() {
       queue: mistakeQueue,
       idx: mistakeIdx,
       options: mistakeOptions,
-      answered: mistakeAnswered,
-      isMistakeDrill: true,
       onSelect: (opt, btnList) => {
         if (mistakeAnswered) return;
         mistakeAnswered = true;
@@ -733,8 +666,8 @@ function renderMistakesTab() {
     <div class="base-list">
       ${mistakeQs.map(q => `
         <div class="base-item">
-          <div class="base-q">${q.origNum}. ${escapeHtml(getQ(q))}</div>
-          <div class="base-a">✓ ${escapeHtml(getA(q))}</div>
+          <div class="base-q">${q.origNum}. ${escapeHtml(q.q)}</div>
+          <div class="base-a">✓ ${escapeHtml(q.a)}</div>
         </div>
       `).join('')}
     </div>
